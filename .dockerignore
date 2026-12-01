@@ -1,0 +1,89 @@
+# ---------------------------------------------------------------------------
+# Docker build-context ignore list.
+# Keep the context small and reproducible: the image builds its own venv from
+# pyproject.toml + uv.lock, so only source and packaging metadata are needed.
+# NOTE: pyproject.toml, uv.lock, .python-version, README.md, LICENSE, src/ and
+# docker/ MUST stay in context (the Dockerfile mounts/copies them).
+# ---------------------------------------------------------------------------
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# Python bytecode and tool caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ty_cache/
+.cache/
+
+# Test and coverage artifacts
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+wheels/
+*.whl
+
+# Virtual environments (the image creates its own at /opt/venv)
+.venv/
+venv/
+env/
+ENV/
+
+# Editors and OS cruft
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Dev / CI tooling not needed to build or run the image
+.devcontainer/
+.github/
+.agents/
+.claude/
+.codex/
+.pre-commit-config.yaml
+AGENTS.md
+CLAUDE.md
+
+# Tests are not part of the published package
+tests/
+
+# Compose file is used by the host, not needed inside the image
+compose.yml
+
+# Never ship backups, installers or extracted media
+# (real data lives outside the repository; these are defensive)
+*.sbu
+*.exe
+*.mpg
+*.MPG
+*.mp4
+*.m4a
+*.apk
+*.epub
+*.fb2
+Musics/
+Photos/
+Videos/
+Books/
+Data/
+
+# Secrets and local environment files
+.env
+*.env
+secrets/

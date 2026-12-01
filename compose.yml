@@ -1,0 +1,17 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - .:/app
+      # Use anonymous volumes to avoid sharing host's .venv
+      # Renew volumes when you change packages with
+      # `docker compose up --renew-anon-volumes`
+      - /app/.venv
+      # Drop the .sbu backups you want to read into ./data on the host;
+      # they are mounted read-only inside the container.
+      - ./data:/data:ro
+    command: ["sksbufe", "--help"]

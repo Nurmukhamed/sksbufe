@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Install shell tools
+        run: sudo apt-get update && sudo apt-get install --yes shellcheck shfmt
+
+      - name: Sync dependencies
+        run: uv sync --locked
+
+      - name: Check shell scripts
+        run: |
+          shellcheck docker/*.sh
+          test -z "$(shfmt --list docker/*.sh)"
+
+      - name: Format
+        run: uv run --frozen ruff format . --check --diff
+
+      - name: Lint
+        run: uv run --frozen ruff check --output-format=github .
+
+      - name: Type check
+        run: uv run --frozen ty check
+
+      - name: Test
+        run: uv run --frozen pytest --cov
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build -f docker/Dockerfile -t sksbufe:ci .
+
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [ci, docker]
+    if: >-
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Log in to Docker Hub
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+      - name: Build and push
+        env:
+          IMAGE: docker.io/nartykaly/sksbufe
+        run: |
+          docker build -f docker/Dockerfile -t "$IMAGE:latest" .
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            docker tag "$IMAGE:latest" "$IMAGE:${GITHUB_REF_NAME#v}"
+          fi
+          docker push --all-tags "$IMAGE"
+
