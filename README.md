@@ -82,6 +82,7 @@ Or as a library:
 
 ```python
 from sksbufe.probe import probe, render_report
+
 print(render_report(probe("backup.sbu")))
 ```
 

@@ -22,7 +22,7 @@ _CALL_TYPE = {
 def _fmt_time(value: object, tz_offset_hours: int) -> str:
     """Format an Android epoch timestamp (seconds or milliseconds) as local time."""
     try:
-        ms = int(value)  # type: ignore[arg-type]
+        ms = int(str(value))
     except (TypeError, ValueError):
         return ""
     if ms <= 0:
@@ -52,7 +52,7 @@ def _find_db(db_dir: Path, table: str) -> Path | None:
 def _as_int(value: object) -> int:
     """Best-effort conversion of a cell (possibly stored as text) to ``int``."""
     try:
-        return int(value)  # type: ignore[arg-type]
+        return int(str(value))
     except (TypeError, ValueError):
         return 0
 
